@@ -4,6 +4,7 @@ import com.varabyte.kobwebx.gradle.markdown.handlers.MarkdownHandlers
 import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCall
 import kotlinx.html.link
 import kotlinx.html.script
+import opensavvy.gradle.vite.kotlin.tasks.CustomIncrementalSyncTask
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 
 plugins {
@@ -11,6 +12,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kobweb.application)
     alias(libs.plugins.kobwebx.markdown)
+    alias(libs.plugins.vite.kotlin)
 }
 
 group = "dev.bitspittle.site"
@@ -42,8 +44,11 @@ kobweb {
                 }
                 script {
                     src = "/prism/prism.js"
+                    type = "module"
                 }
             }
+
+            scriptAttributes.put("type", "module")
         }
     }
 
@@ -251,5 +256,25 @@ kotlin {
             implementation(libs.kobwebx.markdown)
             implementation(libs.firebase.kotlin.bindings)
         }
+    }
+}
+
+// Vite requires the static files (index.html…) to be in the same directory as the JS files.
+// This flattens the 'public' subdirectory when building with Vite.
+tasks.withType<CustomIncrementalSyncTask>().configureEach {
+    addFilter {
+        val sourceSegments = relativeSourcePath.segments
+            .filter { it != "public" }
+            .map { segment ->
+                if (segment == "bitspittledev.mjs") {
+                    "bitspittledev.js"
+                } else {
+                    segment
+                }
+            }
+        relativePath = RelativePath(
+            relativeSourcePath.isFile,
+            *sourceSegments.toTypedArray()
+        )
     }
 }
